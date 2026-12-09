@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from ..catalogue import incomplete_run_finding
+from ..changed_lines_filter import kept
 from ..cli import add_version_flag, run_console
 from ..config import Config, load_config
 from ..recommend import PluginStatus, recommendations
@@ -120,6 +121,8 @@ def _emit_findings(argv: list[str]) -> int:
     scope = resolve_scope(args, config, project_dir)
     loader = PluginLoader(Resolver.discover(project_dir), config)
     run = run_sensors(loader, Execution(project_dir, scope, args.config))
+    if scope.lines is not None:
+        run.findings, _ = kept(run.findings, scope.lines)
     sys.stdout.write(json.dumps(_with_incomplete_run(run)) + "\n")
     plugins = PluginStatus(run.active_languages, loader.resolver.has_plugin)
     for line in [
