@@ -1179,6 +1179,7 @@ habit-sensors --last 0
 | `--last <n>` | changed in the last `n` commits |
 | `--since <ref>` | changed since a commit |
 | `--config <path>` | use an explicit config file |
+| `--changed-lines` | with a git-derived scope, report only issues on the lines it changed ([Changed lines](#changed-lines)) |
 | (none) | `scope.changedOnly` → uncommitted; else `scope.autoBranchOffMain` → vs base unless on `scope.mainBranch`; else all |
 
 "Every file the project keeps" means what git keeps: everything tracked, plus everything just written that is not ignored. So `dist/`, `.next/` and a tool cache are out of `--all` for the same reason they were always out of `--last 1` — no mode measures a file another mode cannot see. A submodule is another repository and gates itself, so its files are not scanned here either; the run names each one it left out on stderr, so a scan that shrank never passes for a scan that found nothing wrong. Outside a git repository, or with no git installed, `--all` falls back to walking the directory tree, because a run that scanned nothing must never look clean.
@@ -1579,6 +1580,145 @@ habit-sensors --branch
 🚨
 ```text
 habit-sensors: base ref 'main' does not resolve in this checkout — set [scope] branchBase to a ref it has
+```
+
+### Changed lines
+
+A git-derived scope picks whole files, so every smell already in a file the branch touched comes back with it. `--changed-lines` (or `[scope] lines = "changed"`) narrows the report to the lines the change itself wrote: committed, staged and unstaged edits since the base the scope diffed from, plus every line of an untracked file. Line numbers are the working tree's, the same lines the sensors read.
+
+An issue is kept when its `line`, or its `startLine`..`endLine` range, touches a changed line; a range keeps every issue of its finding with it, so both sides of a duplicated block stay together. An issue with a `file` and no line is kept when that file changed at all, and an issue with no `file` is always kept. A failed sensor still fails the run. stderr names how many issues were left out.
+
+The sensor in these cases reports every line that says `TODO`.
+
+✏️GIT_CEILING_DIRECTORIES
+```text
+$PWD/..
+```
+
+📄.habit-hooks/config.toml
+```toml
+plugins = ["generic"]
+files   = ["src/**"]
+```
+
+📄.habit-hooks/generic/config.toml
+```toml
+sensors = ["todo-lines"]
+```
+
+📄.habit-hooks/generic/sensors/todo-lines.toml
+```toml
+command = "jq -nR '[inputs | select(test(\"TODO\")) | {key: input_filename, details: {file: input_filename, line: input_line_number}}] | [{smell: \"warning-comment\", details: {}, issues: .}]' ${files}"
+```
+
+📄src/a.txt
+```text
+one
+TODO two
+three
+four
+five
+```
+
+```bash
+git init -q -b main . &&
+  git config user.email spec@example.com &&
+  git config user.name "Spec Runner" &&
+  git config commit.gpgsign false &&
+  git add src &&
+  git commit -q -m baseline &&
+  git checkout -q -b feature
+```
+
+#### A branch reports only the lines it changed
+
+The branch adds a `TODO` on line 5. The one on line 2 was there before the branch and is left out.
+
+```bash
+printf 'one\nTODO two\nthree\nfour\nTODO five\n' > src/a.txt &&
+  git commit -q -am "a todo on five"
+```
+
+```bash
+habit-sensors --branch main --changed-lines | jq -c '[.[].issues[].details.line]'
+```
+
+🖥️ ✅
+```json
+[5]
+```
+
+🚨
+```text
+habit-sensors: left out 1 issue on unchanged lines
+```
+
+#### Everything on unchanged lines is clean
+
+The branch edits line 3 only, so the run reports nothing and passes. This is also the known gap: a smell reported at one line, such as a long function at its first line, is left out when only the lines below it changed.
+
+```bash
+printf 'one\nTODO two\nTHREE\nfour\nfive\n' > src/a.txt
+```
+
+```bash
+habit-sensors --branch main --changed-lines
+```
+
+🖥️ ✅
+```json
+[]
+```
+
+#### `[scope] lines` turns it on for the configured scope
+
+📄.habit-hooks/config.toml
+```toml
+plugins = ["generic"]
+files   = ["src/**"]
+
+[scope]
+autoBranchOffMain = true
+lines = "changed"
+```
+
+```bash
+printf 'TODO one\nTODO two\nthree\nfour\nfive\n' > src/a.txt
+```
+
+```bash
+habit-sensors | jq -c '[.[].issues[].details.line]'
+```
+
+🖥️ ✅
+```json
+[1]
+```
+
+`--all` and `--file` ignore the setting and report every line:
+
+```bash
+habit-sensors --all | jq -c '[.[].issues[].details.line]'
+```
+
+🖥️ ✅
+```json
+[1,2]
+```
+
+#### `--changed-lines` needs a git-derived scope
+
+`--all` and `--file` name files, not a change, so they have no lines to narrow to. A filtered run fed to `habit-snooze --prune` would also drop snoozes that are still needed.
+
+```bash
+habit-sensors --all --changed-lines
+```
+
+🖥️ ❌ 2
+
+🚨
+```text
+habit-sensors: --changed-lines cannot be combined with --all; it needs a git-derived scope (--branch, --since or --last)
 ```
 
 ### A project with no `files` of its own inherits its plugins'
