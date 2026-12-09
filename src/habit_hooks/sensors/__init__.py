@@ -42,6 +42,7 @@ def build_parser(prog: str) -> argparse.ArgumentParser:
     add_version_flag(parser)
     parser.add_argument("--config", type=Path)
     parser.add_argument("--no-snooze", action="store_true")
+    parser.add_argument("--changed-lines", action="store_true")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--all", action="store_true")
     modes.add_argument("--file", action="append")
