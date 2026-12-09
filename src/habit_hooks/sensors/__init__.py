@@ -12,7 +12,7 @@ from ..cli import add_version_flag, run_console
 from ..config import Config, load_config
 from ..recommend import PluginStatus, recommendations
 from ..resolve import Resolver
-from ..scope import resolve_scope
+from ..scope import Scope, resolve_scope
 from ..snooze import SNOOZE_TRANSFORMERS
 from .execution import Execution
 from .loader import PluginLoader
@@ -114,6 +114,16 @@ def _with_incomplete_run(run: Run) -> list[dict]:
     return run.findings
 
 
+def _keep_changed_lines(run: Run, scope: Scope) -> list[str]:
+    if scope.lines is None:
+        return []
+    run.findings, count = kept(run.findings, scope.lines)
+    if not count:
+        return []
+    issues = "issue" if count == 1 else "issues"
+    return [f"habit-sensors: left out {count} {issues} on unchanged lines"]
+
+
 def _emit_findings(argv: list[str]) -> int:
     args = parse_args(argv)
     project_dir = Path.cwd()
@@ -121,13 +131,13 @@ def _emit_findings(argv: list[str]) -> int:
     scope = resolve_scope(args, config, project_dir)
     loader = PluginLoader(Resolver.discover(project_dir), config)
     run = run_sensors(loader, Execution(project_dir, scope, args.config))
-    if scope.lines is not None:
-        run.findings, _ = kept(run.findings, scope.lines)
+    left_out = _keep_changed_lines(run, scope)
     sys.stdout.write(json.dumps(_with_incomplete_run(run)) + "\n")
     plugins = PluginStatus(run.active_languages, loader.resolver.has_plugin)
     for line in [
         *scope.notices,
         *run.notices,
+        *left_out,
         *recommendations(project_dir, scope.files, plugins),
     ]:
         sys.stderr.write(line + "\n")
