@@ -4,6 +4,7 @@ from habit_hooks.changed_lines_filter import kept
 from habit_hooks.git_history import WHOLE_FILE
 from line_issues import LINE_FIVE, at, finding
 
+
 def _issues(findings: list[dict]) -> list[dict]:
     return [issue for finding in findings for issue in finding["issues"]]
 
@@ -88,4 +89,3 @@ def test_a_finding_with_no_issue_left_is_dropped() -> None:
 
 def test_a_finding_with_no_issues_at_all_stays() -> None:
     assert kept([finding()], LINE_FIVE) == ([finding()], 0)
-

@@ -32,7 +32,6 @@ def test_an_incomplete_run_is_never_filtered(
     assert emitted[0]["issues"][0]["details"]["content"] == failure
 
 
-
 def test_only_issues_on_changed_lines_reach_stdout(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -52,8 +51,6 @@ def test_without_lines_every_issue_reaches_stdout(
 
     assert sensors.main(["--all"]) == 0
     assert json.loads(capsys.readouterr().out) == every
-
-
 
 
 def _leaving_out(
