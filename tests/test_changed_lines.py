@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from git_repo import commit_file, git, repository_with_committed_file
 from habit_hooks import git_history, hunks
+from habit_hooks.cli import ToolError
 
 
 def test_hunk_headers_parse_into_ranges() -> None:
@@ -92,9 +94,7 @@ def test_a_non_ascii_path_keeps_its_name(tmp_path: Path) -> None:
     accented = tmp_path / "café one.py"
     commit_file(accented, _lines("a", "b"))
     accented.write_text(_lines("a", "B"), encoding="utf-8")
-    assert git_history.changed_lines(tmp_path, "HEAD") == {
-        "café one.py": [range(2, 3)]
-    }
+    assert git_history.changed_lines(tmp_path, "HEAD") == {"café one.py": [range(2, 3)]}
 
 
 def test_a_project_below_the_root_gets_relative_paths(tmp_path: Path) -> None:
@@ -142,3 +142,9 @@ def test_a_renamed_binary_with_edits_is_whole_under_its_new_name(
     assert git_history.changed_lines(tmp_path, "HEAD") == {
         "moved.bin": [git_history.WHOLE_FILE]
     }
+
+
+def test_a_failing_diff_fails_the_run(tmp_path: Path) -> None:
+    repository_with_committed_file(tmp_path)
+    with pytest.raises(ToolError):
+        git_history.changed_lines(tmp_path, "no-such-revision")

@@ -1,12 +1,11 @@
-
 from __future__ import annotations
 
+import sys
 from collections.abc import Collection, Iterator
 from pathlib import Path
 
-import sys
-
 from .argv_budget import within_argument_limits
+from .cli import ToolError
 from .git_command import git, git_output, git_succeeded
 from .git_listing import untracked_paths
 from .hunks import hunk_ranges
@@ -69,17 +68,34 @@ def uncommitted_changes(project_dir: Path) -> list[str]:
 
 
 def changed_lines(project_dir: Path, base: str) -> dict[str, list[range]]:
-    patch = git_output(project_dir, *_STABLE_PATCH, base, "--")
-    wholly_changed = [*_binary_changes(project_dir, base), *untracked_paths(project_dir)]
+    patch = _line_diff(project_dir, *_STABLE_PATCH, base, "--")
+    wholly_changed = [
+        *_binary_changes(project_dir, base),
+        *untracked_paths(project_dir),
+    ]
     return {
         **hunk_ranges(patch),
         **{path: [WHOLE_FILE] for path in wholly_changed},
     }
 
 
+def _line_diff(project_dir: Path, *args: str) -> str:
+    result = git(project_dir, *args)
+    if result is None or result.returncode != 0:
+        raise ToolError("habit-sensors: git diff failed, cannot tell the changed lines")
+    return result.stdout.strip()
+
+
 def _binary_changes(project_dir: Path, base: str) -> list[str]:
-    stats = git_output(
-        project_dir, "diff", "--numstat", "-z", "--relative", "--find-renames", base, "--"
+    stats = _line_diff(
+        project_dir,
+        "diff",
+        "--numstat",
+        "-z",
+        "--relative",
+        "--find-renames",
+        base,
+        "--",
     )
     fields = iter(stats.split("\0"))
     binary = []
