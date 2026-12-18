@@ -26,6 +26,8 @@ files = ["**/*.ts", "**/*.tsx"] # ✅
 # files = "**/*.{ts,tsx}"        ❌ matched literally, never expanded
 ```
 
+Your `files` decides what a run measures. A plugin that declares its own `files` hands its sensors only the part of that scope that also matches them, so a pattern the plugin does not declare never reaches its sensors.
+
 Scope flags for a single run:
 - `--all` — every file the project keeps
 - `--file <path>` — a single file
@@ -114,7 +116,7 @@ A single `.habit-hooks/config.toml` for a TypeScript project — every key below
 
 plugins = ["generic", "typescript"]              # ordered = lookup priority; drop "generic" to disable it
 transformers = ["snooze"]                         # applied to the whole run's findings, in order
-files = ["**/*.ts", "**/*.tsx", "**/*.js"]        # list form — pathspec has no brace expansion
+files = ["**/*.ts", "**/*.tsx"]                   # list form — pathspec has no brace expansion
 uncoached = "suggest"                             # a smell the catalogue never named: suggest | ignore | enforce
 
 [scope]

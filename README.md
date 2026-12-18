@@ -179,7 +179,8 @@ plugins = ["python", "generic"]
 
 Naming no `files` is the recommended start: the run then scans what the active plugins declare, **including
 their exclusions** — the python plugin already keeps `.venv/` and `site-packages/` out. Adding your own
-`files` replaces those wholesale, exclusions and all.
+`files` replaces those wholesale as the run's scope, exclusions and all; each plugin's sensors still see only the part of
+it that also matches that plugin's own `files`.
 
 Then run it:
 

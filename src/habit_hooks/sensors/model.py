@@ -54,6 +54,7 @@ class Plugin:
     language: str | None
     sensors: list[Part]
     transformers: list[Part]
+    files: list[str] | None = None
 
 
 @dataclass

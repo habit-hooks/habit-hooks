@@ -33,7 +33,13 @@ class PluginLoader:
             self.resolve_part([name], "transformers", transformer)
             for transformer in spec.get("transformers", [])
         ]
-        return Plugin(name, spec.get("language"), sensors, transformers)
+        return Plugin(
+            name,
+            spec.get("language"),
+            sensors,
+            transformers,
+            spec.get("files"),
+        )
 
     def _sensor(self, plugin: str, entry: object) -> Part:
         if not isinstance(entry, dict):

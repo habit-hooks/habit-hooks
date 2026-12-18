@@ -62,8 +62,9 @@ def _stamp_language(findings: list[dict], language: str | None) -> list[dict]:
 
 
 def _run_plugin(plugin: Plugin, execution: Execution) -> Run:
-    sensed = execution.run_sensors(plugin.sensors)
-    findings, notices = execution.apply_transformers(
+    scoped = execution.for_plugin(plugin.files)
+    sensed = scoped.run_sensors(plugin.sensors)
+    findings, notices = scoped.apply_transformers(
         plugin.transformers, sensed.findings
     )
     return Run(

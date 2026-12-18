@@ -1583,16 +1583,16 @@ habit-sensors: base ref 'main' does not resolve in this checkout — set [scope]
 
 ### A project with no `files` of its own inherits its plugins'
 
-`files` is the one root key a plugin supplies a default for: a project that names none scans what its plugins call source — every active plugin's `files`, in `plugins` order. A plugin that declares none (`generic` in the fixture above) is stating no opinion, not "everything", so a project whose plugins all stay silent scans nothing at all — discovery is opt-in.
+`files` is the one root key a plugin supplies a default for: a project that names none scans what its plugins call source — every active plugin's `files`, in `plugins` order. A plugin that declares none (`generic` in the fixture above) is stating no opinion, not "everything", so its own sensors see the combined run scope, while a project whose plugins all stay silent scans nothing at all — discovery is opt-in.
 
 📄.habit-hooks/config.toml
 ```toml
-plugins = ["generic", "prose"]
+plugins = ["generic", "code", "prose"]
 ```
 
-📄.habit-hooks/generic/config.toml
+📄.habit-hooks/code/config.toml
 ```toml
-sensors = ["echo-files"]
+sensors = []
 files   = ["src/**"]
 ```
 
@@ -1628,17 +1628,17 @@ habit-sensors --all | jq -c '[.[].issues[].key]'
 
 ### A project's own `files` replaces its plugins'
 
-The project's answer is the authoritative one: naming `files` replaces the plugins' defaults wholesale rather than adding to them, the same way naming `transformers` does. Here the plugin says `src/**` and the project says `notes/**`, and only the project's answer survives.
+The project's answer is the authoritative one: naming `files` replaces the plugins' defaults wholesale rather than adding to them, the same way naming `transformers` does. Here the `code` plugin says `src/**` and the project says `notes/**`, and only the project's answer enters the run's scope.
 
 📄.habit-hooks/config.toml
 ```toml
-plugins = ["generic"]
+plugins = ["generic", "code"]
 files   = ["notes/**"]
 ```
 
-📄.habit-hooks/generic/config.toml
+📄.habit-hooks/code/config.toml
 ```toml
-sensors = ["echo-files"]
+sensors = []
 files   = ["src/**"]
 ```
 
@@ -1659,6 +1659,58 @@ habit-sensors --all | jq -c '[.[].issues[].key]'
 🖥️ ✅
 ```json
 ["notes/design.md"]
+```
+
+### Each plugin's sensors see only that plugin's `files`
+
+Merging every active plugin's `files` decides what enters the run, not what every plugin can parse: each plugin's own `files` still narrows that plugin's sensors, so one language's sensors never receive another language's files. A plugin that declares no `files` (`generic` here) still sees the whole run scope.
+
+📄.habit-hooks/config.toml
+```toml
+plugins = ["generic", "code", "prose"]
+```
+
+📄.habit-hooks/code/config.toml
+```toml
+language = "code"
+sensors  = ["echo-code"]
+files    = ["src/**"]
+```
+
+📄.habit-hooks/code/sensors/echo-code.toml
+```toml
+command = "jq -n --args '[{smell: \"warning-comment\", details: {}, issues: ($ARGS.positional | map({key: ., details: {file: .}}))}]' ${files}"
+```
+
+📄.habit-hooks/prose/config.toml
+```toml
+language = "prose"
+sensors  = ["echo-prose"]
+files    = ["notes/**"]
+```
+
+📄.habit-hooks/prose/sensors/echo-prose.toml
+```toml
+command = "jq -n --args '[{smell: \"warning-comment\", details: {}, issues: ($ARGS.positional | map({key: ., details: {file: .}}))}]' ${files}"
+```
+
+📄src/a.txt
+```text
+a
+```
+
+📄notes/design.md
+```text
+design
+```
+
+```bash
+habit-sensors --all | jq -c '[.[] | {language, seen: [.issues[].key]}]'
+```
+
+🖥️ ✅
+```json
+[{"language":null,"seen":["notes/design.md","src/a.txt"]},{"language":"code","seen":["src/a.txt"]},{"language":"prose","seen":["notes/design.md"]}]
 ```
 
 ### A sensor that cannot filter scans the whole project
