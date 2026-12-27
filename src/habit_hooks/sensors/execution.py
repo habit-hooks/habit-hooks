@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
@@ -130,6 +130,12 @@ class Execution:
 
     def whole_project(self, sensor: Part) -> bool:
         return not spells_files(sensor) and sensor.files is None
+
+    def for_plugin(self, files: list[str] | None) -> Execution:
+        if not files:
+            return self
+        scoped = Scope(matching(self.scope.files, files), self.scope.notices)
+        return replace(self, scope=scoped)
 
     def scoped_files(self, part: Part) -> list[str]:
         if part.files is None:

@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- **With two language plugins enabled, each one was handed the other's files.**
+  `ruff` got every `.ts` file in scope and reported it as `parse-error`, and the
+  Python `comment` sensor read TypeScript `#private` fields as comments. A
+  plugin's sensors now see only the files in scope that also match that plugin's
+  own `files`. This applies to your `files` too: it still decides what a run
+  measures, but no longer hands a plugin a file the plugin does not declare, such
+  as `**/*.js` to the `typescript` plugin, or a path the plugin excludes. (#213)
+
 - **On Python 3.13 a plugin's `search_paths` could name a directory outside
   your project.** A detector names the directories under the project its tool
   is looked for in, and an entry that climbs out of it is refused — except a
