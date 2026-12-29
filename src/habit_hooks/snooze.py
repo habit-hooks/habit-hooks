@@ -6,6 +6,7 @@ import json
 import sys
 from pathlib import Path
 
+from .catalogue import INCOMPLETE_RUN
 from .cli import EXIT_TOOL_ERROR, add_version_flag, run_console
 from .snooze_index import INDEX_PATH, Anchors, SnoozeError, Index, load_index, save_index
 from .snooze_lapse import anchor_file, anchors_by_key, holds, renewed
@@ -52,19 +53,46 @@ def run(args: argparse.Namespace, project_dir: Path) -> int:
 
 
 def _prune(project_dir: Path) -> int:
-    present = anchors_by_key(read_findings())
+    findings = read_findings()
     index = load_index(project_dir)
-    if index and not present:
-        sys.stderr.write(
-            "habit-snooze: --prune read no findings; refusing to empty a "
-            "populated index. Nothing was measured — feed it a snooze-free run "
-            "(`habit-sensors --no-snooze | habit-snooze --prune`). "
-            "Index left unchanged.\n"
-        )
+    present = anchors_by_key(findings)
+    refusal = _unmeasured_reason(findings, present, index)
+    if refusal:
+        sys.stderr.write(f"habit-snooze: --prune {refusal}\n")
         return 1
     kept = {key: _reported(index[key], present[key]) for key in index if key in present}
     save_index(kept, project_dir)
     return 0
+
+
+def _unmeasured_reason(
+    findings: list[dict], present: dict[str, set[str]], index: Index
+) -> str | None:
+    failures = _failed_sensors(findings)
+    if failures is not None:
+        return (
+            "read an incomplete run, so the snoozes of what a failed sensor would "
+            "report would be dropped as stale. Index left unchanged. Fix it, then "
+            f"prune again:{failures}"
+        )
+    if index and not present:
+        return (
+            "read no findings; refusing to empty a populated index. Nothing was "
+            "measured — feed it a snooze-free run "
+            "(`habit-sensors --no-snooze | habit-snooze --prune`). Index left unchanged."
+        )
+    return None
+
+
+def _failed_sensors(findings: list[dict]) -> str | None:
+    incomplete = [finding for finding in findings if finding["smell"] == INCOMPLETE_RUN]
+    if not incomplete:
+        return None
+    return "".join(
+        "\n  " + issue["key"].partition("\n")[0]
+        for finding in incomplete
+        for issue in finding["issues"]
+    )
 
 
 def _reported(recorded: Anchors, anchors: set[str]) -> Anchors:

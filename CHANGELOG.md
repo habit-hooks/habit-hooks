@@ -4,6 +4,12 @@
 
 ### Fixed
 
+- **`habit-snooze --prune` deleted snoozes that were still live when a sensor
+  failed.** A failed sensor reports nothing, so `--prune` dropped every snooze
+  of what it would have found; in a fresh git worktree with no `node_modules`
+  that was most of the index. `--prune` now refuses an incomplete run, names
+  the failed sensors, and leaves the index unchanged.
+
 - **On Python 3.13 a plugin's `search_paths` could name a directory outside
   your project.** A detector names the directories under the project its tool
   is looked for in, and an entry that climbs out of it is refused — except a

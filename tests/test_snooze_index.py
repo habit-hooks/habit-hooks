@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from habit_hooks.catalogue import incomplete_run_finding
 from habit_hooks.cli import EXIT_TOOL_ERROR
 from habit_hooks.snooze import (
     INDEX_PATH,
@@ -56,6 +57,19 @@ def test_prune_refuses_to_empty_a_populated_index_on_no_findings(
     assert run(parse_args(["--prune"]), tmp_path) == 1
     assert load_index(tmp_path) == {"src/x.ts": {}, "src/y.ts": {}}
     assert "prune" in capsys.readouterr().err.lower()
+
+
+def test_prune_refuses_an_incomplete_run_and_keeps_every_snooze(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_index(tmp_path, json.dumps(["src/x.ts", "src/y.ts"]))
+    _feed_stdin(
+        monkeypatch,
+        [_finding("src/x.ts"), incomplete_run_finding(["sensor 'eslint' failed"])],
+    )
+    assert run(parse_args(["--prune"]), tmp_path) == 1
+    assert load_index(tmp_path) == {"src/x.ts": {}, "src/y.ts": {}}
+    assert "sensor 'eslint' failed" in capsys.readouterr().err
 
 
 def test_prune_still_clears_an_index_it_was_asked_to_when_findings_exist(

@@ -194,3 +194,22 @@ habit-sensors --all --no-snooze | habit-snooze --prune && habit-snooze --list
 ```text
 src/other.py
 ```
+
+## Prune only trusts a complete run
+
+When a sensor fails, the run is incomplete: everything that sensor would have reported is missing, so its snoozes look stale. `--prune` refuses such a run and leaves every snooze in place. Its message names each failed sensor: fix them, then prune again.
+
+(example continued from previous section)
+
+```bash
+echo '[{"smell": "incomplete-run", "details": {}, "issues": [{"key": "sensor failed", "details": {}}]}]' | habit-snooze --prune
+```
+🖥️ ❌ 1
+
+```bash
+habit-snooze --list
+```
+🖥️ ✅
+```text
+src/other.py
+```
