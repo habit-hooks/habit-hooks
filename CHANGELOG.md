@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Report only the lines a change touched.** `habit-sensors --branch --changed-lines` (also with `--since`, `--last`, or `[scope] lines = "changed"`) leaves out issues on lines the change did not write, so a branch is no longer scored on debt already in the files it edits. stderr says how many issues were left out. Off by default.
+
 ### Fixed
 
 - **`habit-snooze --prune` deleted snoozes that were still live when a sensor

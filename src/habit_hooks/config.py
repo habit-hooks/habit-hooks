@@ -17,6 +17,7 @@ from .config_schema import (
     SmellOverride,
     read_toml,
     reject_unknown,
+    reject_unknown_scope_lines,
     reject_unknown_uncoached_value,
     settable,
 )
@@ -43,6 +44,7 @@ def _build_config(data: dict) -> Config:
         reject_unknown_uncoached_value(known["uncoached"])
     if isinstance(known.get("scope"), dict):
         reject_unknown(settable(ScopeDefaults), known["scope"], "[scope]")
+        reject_unknown_scope_lines(known["scope"])
         known["scope"] = ScopeDefaults(**known["scope"])
     if "sensors" in known:
         known["sensors"] = _build_mapping(SensorOverride, known["sensors"], "sensors")

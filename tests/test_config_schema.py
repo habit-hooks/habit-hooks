@@ -102,3 +102,12 @@ def test_a_rejection_names_no_binary(tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as failure:
         load_config(project)
     assert str(failure.value).startswith("unknown config key")
+
+
+def test_an_unknown_scope_lines_value_is_refused(tmp_path: Path) -> None:
+    project = _project(tmp_path, '[scope]\nlines = "touched"')
+    with pytest.raises(SystemExit, match=r"'touched'") as failure:
+        _load(project)
+    message = str(failure.value)
+    assert "'lines'" in message
+    assert "'all', 'changed'" in message

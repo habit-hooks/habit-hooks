@@ -14,6 +14,11 @@ if TYPE_CHECKING:
     from .detectors import Detector
 
 
+SCOPE_LINES_ALL = "all"
+SCOPE_LINES_CHANGED = "changed"
+SCOPE_LINES = (SCOPE_LINES_ALL, SCOPE_LINES_CHANGED)
+
+
 @define
 class SmellOverride:
     severity: str | None = None
@@ -27,6 +32,7 @@ class ScopeDefaults:
     autoBranchOffMain: bool = False
     branchBase: str = "main"
     mainBranch: str = "main"
+    lines: str = SCOPE_LINES_ALL
 
 
 @define
@@ -80,6 +86,17 @@ def reject_unknown(allowed: frozenset[str] | set[str], data: dict, where: str) -
     raise ConfigError(
         f"unknown config {named_keys(unknown)} in {where}; "
         f"known keys: {', '.join(sorted(allowed))}"
+    )
+
+
+def reject_unknown_scope_lines(scope: dict) -> None:
+    value = scope.get("lines", SCOPE_LINES_ALL)
+    if value in SCOPE_LINES:
+        return
+    known = ", ".join(repr(lines) for lines in SCOPE_LINES)
+    raise ConfigError(
+        f"unknown [scope] 'lines' value {value!r} in the project config; "
+        f"known values: {known}"
     )
 
 

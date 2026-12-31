@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 
+import io
 from collections.abc import Callable
 from importlib.metadata import version
 from pathlib import Path
@@ -112,3 +113,25 @@ def test_repeated_file_flags_are_preserved() -> None:
     parsed = sensors.parse_args(["--file", "a.md", "--file", "b.md"])
 
     assert parsed.file == ["a.md", "b.md"]
+
+
+def test_the_pipeline_lists_and_passes_on_changed_lines(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert hooks.main(["--help"]) == 0
+    assert "--changed-lines" in capsys.readouterr().out
+    started: list[list[str]] = []
+
+    class Recorded:
+        stdout = io.BytesIO()
+        returncode = 0
+
+        def __init__(self, argv: list[str], **_: object) -> None:
+            started.append(argv)
+
+        def wait(self) -> int:
+            return 0
+
+    monkeypatch.setattr(hooks.subprocess, "Popen", Recorded)
+    assert hooks.main(["--branch", "--changed-lines"]) == 0
+    assert started[0][1:] == ["--branch", "--changed-lines"]

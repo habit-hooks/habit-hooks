@@ -73,6 +73,7 @@ With no scope flag, the run's scope comes from `[scope]`. The flags themselves l
 - **`autoBranchOffMain`** (default `false`): when not on `mainBranch`, default to diffing against `branchBase`; at its default a run with no scope flag scans every file the `files` globs match.
 - **`branchBase`** (default `"main"`): base ref for branch-relative scoping (`--branch`, `autoBranchOffMain`). Must resolve in the checkout, or the run fails. Scoping starts at its merge base with `HEAD`, so work landed on the base after you branched is not scanned as yours.
 - **`mainBranch`** (default `"main"`): the branch name on which `autoBranchOffMain` does not kick in.
+- **`lines`** (default `"all"`): `"changed"` reports only issues on the lines a git-derived scope changed, the same as passing `--changed-lines` ([habit-sensors.spec.md](habit-sensors.spec.md#changed-lines)). A run that scans every file (`--all`, `--file`, on `mainBranch`, outside git) is not narrowed. A smell reported at one line, such as a long function at its first line, is left out when only lines below it changed. `--changed-lines` itself refuses `--all` and `--file`: a narrowed run fed to `habit-snooze --prune` would drop snoozes still in use. Any other value is rejected (exit 2).
 
 ## Handling smells the catalogue does not name
 
@@ -122,6 +123,7 @@ changedOnly = false
 autoBranchOffMain = true                          # NOT the default: false scans every matching file
 branchBase = "main"
 mainBranch = "main"
+lines = "all"                                     # "changed": report only issues on changed lines
 
 # Run non-.md guides: guide extension -> command. (.md needs none.)
 [runners]
